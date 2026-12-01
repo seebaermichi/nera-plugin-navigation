@@ -126,6 +126,65 @@ describe('getAppData', () => {
         expect(plugin.getAppData({ app: { folders: { config: 'settings' } } }).nav.navClass).toBe('moved')
     })
 
+    // 3.1.1 read config/ whatever the config folder was. A file left behind
+    // there is not found, and a site without the file is no warning.
+    it('does not read config/navigation.yaml when app.folders.config names another folder', () => {
+        useSiteCwd({ 'config/navigation.yaml': 'nav_class: left-behind\nelements:\n    - href: /index.html\n' })
+
+        const { nav } = plugin.getAppData({ app: { folders: { config: 'settings' } } })
+
+        expect(nav).toEqual({
+            navClass: 'nav',
+            activeClass: 'nav__link--active',
+            activePathClass: 'nav__link--active-path',
+            elements: [],
+        })
+        expect(warnings()).toEqual([])
+    })
+
+    // 3.1.1 copied the raw config into app.nav, so `nav_class:` left
+    // `app.nav.nav_class: null` there (and `""` or `false` that value).
+    it.each([
+        ['empty', ''],
+        ['~', ' ~'],
+        ['an empty string', ' ""'],
+        ['false', ' false'],
+    ])('writes no class key under its config name when its value is %s', (label, value) => {
+        const { nav } = appFor(`nav_class:${value}\nactive_class:${value}\nactive_path_class:${value}\n`)
+
+        expect(nav).toEqual({
+            navClass: 'nav',
+            activeClass: 'nav__link--active',
+            activePathClass: 'nav__link--active-path',
+            elements: [],
+        })
+    })
+
+    // Free names in 3.1.1 as long as the class key of that name was not set.
+    it('skips a navigation named like a class key, with a warning, and keeps the others', () => {
+        const { nav } = appFor(`
+elements:
+    nav_class:
+        - href: /a.html
+    active_class:
+        - href: /b.html
+    active_path_class:
+        - href: /c.html
+    main:
+        - href: /index.html
+`)
+
+        expect(Object.keys(nav)).toEqual(['navClass', 'activeClass', 'activePathClass', 'elements', 'main'])
+        expect(nav.main.elements).toEqual([{ href: '/index.html', path: '/' }])
+        expect(warnings()).toEqual(
+            ['nav_class', 'active_class', 'active_path_class'].map(
+                (name) =>
+                    '⚠️ plugin-navigation: config/navigation.yaml: ' +
+                    `skipping the navigation "${name}" — app.nav.${name} is taken, give it another name.`,
+            ),
+        )
+    })
+
     it('warns through the plugin logger, with the file as the site owner knows it', () => {
         const app = appFor(`
 nav_clas: menu
