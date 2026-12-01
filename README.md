@@ -75,7 +75,9 @@ An entry of `elements` has:
 
 The plugin adds `path` to each entry, the directory its `href` lives in.
 
-A key the plugin does not know, a class name that is no text (also an empty string) and `elements` that are neither a list nor a mapping are ignored with a warning, and the default applies. To leave a key unset without a warning, remove it or leave its value empty (`active_class:`). The file is looked up in the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default.
+A key the plugin does not know, a class name that is no text (also an empty string) and `elements` that are neither a list nor a mapping are ignored with a warning, and the default applies. To leave a key unset without a warning, remove it or leave its value empty (`active_class:`). The file is looked up in the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default, and only there: when a build uses another config folder, a `navigation.yaml` in `config/` is not read.
+
+A key of your own at the top level is not copied into `app.nav` (up to 3.1.1 it was). Keep such a value in `config/app.yaml` and read it as `app.<key>`, or put it on the entries.
 
 The file the package ships, and `nera add` copies:
 
@@ -315,7 +317,7 @@ app.nav.main = {
 }
 ```
 
-`navClass`, `activeClass` and `activePathClass` are always set, to your values or the defaults. A class key you set in the config is also there under its config name (`app.nav.nav_class`), as earlier versions wrote it; templates read the camelCase ones. A site without `config/navigation.yaml` gets the default class names and `elements: []`, so the templates render an empty navigation.
+`navClass`, `activeClass` and `activePathClass` are always set, to your values or the defaults. A class key you set to a class name in the config is also there under its config name (`app.nav.nav_class`), as earlier versions wrote it; one left empty is not; templates read the camelCase ones. A site without `config/navigation.yaml` gets the default class names and `elements: []`, so the templates render an empty navigation.
 
 The markup comes from whichever template or mixin you include.
 
@@ -362,8 +364,8 @@ The position counts from 0: `elements[1]` is the second entry of the single navi
 
 ## 🧩 Compatibility
 
--   **Nera** (`@nera-static/core`): v4.1.0 or later. The templates read `meta.fullPath`, which the generator began providing in 4.1.0. The root-absolute include shown above (`include /vendor/…`) needs v4.3.0 or later; on an older generator use a path relative to the including file. The `theme/` folder layout of the examples, what `nera new` scaffolds, needs v4.6.0 or later.
--   **Node.js**: 22.12.0 or later, like `@nera-static/core`.
+-   **Nera**: v4.1.0 or later (the engine is `@nera-static/core` since 4.9; before that it was the cloned generator). The templates read `meta.fullPath`, which the generator began providing in 4.1.0. The root-absolute include shown above (`include /vendor/…`) needs v4.3.0 or later; on an older generator use a path relative to the including file. The `theme/` folder layout of the examples, what `nera new` scaffolds, needs v4.6.0 or later.
+-   **Node.js**: 22.12.0 or later, whichever Nera version runs the plugin. `@nera-static/core` declares the same floor since 4.17.0; an older core also accepts an older Node, this plugin does not.
 -   **`@nera-static/plugin-utils`**: `^1.10.0`, which brings the shared config reader and logger.
 -   **Plugin API**: `getAppData()` writes `app.nav`. The plugin needs no place in `config/plugin-order.yaml`: it reads no page data and nothing another plugin writes.
 
