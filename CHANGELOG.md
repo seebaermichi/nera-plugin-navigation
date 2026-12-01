@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-01
+
+No action is needed on upgrade: `app.nav` and the markup every template and mixin renders are the same as in 3.1.1 for every valid config, and templates published before keep working unchanged.
+
+### Added
+
+-   `config/navigation.yaml` is read from the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default. The plugin used to read `config/` only.
+-   Config checks: an unknown key (`nav_clas:`, also a name every JavaScript object inherits such as `constructor:`), a class name that is no text (`nav_class: 5`) or an empty or blank string (`active_class: ""`), `elements` that are neither a list nor a mapping (`elements: 3`) and a file whose top level is no mapping each print a warning naming `config/navigation.yaml`, and the default applies. Before, a number was written into the class attribute as it stood, and the rest was silent. To leave a key unset without a warning, remove it or leave its value empty (`active_class:`).
+
+### Changed
+
+-   Warnings go through the shared Nera logger and name the plugin and the file as the site owner knows it. The text after the prefix is unchanged:
+
+    ```text
+    before  ⚠️ navigation.yaml: skipping elements[1] — it has no "href".
+    after   ⚠️ plugin-navigation: config/navigation.yaml: skipping elements[1] — it has no "href".
+    ```
+
+    A script that matches the old prefix in the build log needs the new one.
+-   A key the plugin does not know is no longer copied into `app.nav`; it is ignored with the warning above. The config's own keys were written into `app.nav` as a side effect, never documented. The three class keys are still there under their config names when set (`app.nav.nav_class`), as before, next to `navClass`, `activeClass` and `activePathClass`.
+-   Class names are trimmed: `nav_class: " menu "` gives `menu`.
+-   Requires Node.js 22.12.0 or later (`engines` was `>=20.0.0`). This documents the real floor: `@nera-static/core`, which the plugin runs in, already requires it. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.2.0`).
+-   `helper/mixins.pug` and `helper/setup.pug` are indented with 4 spaces like every other Nera template (were 2). What they render is byte for byte the same, so a site that published the templates before has nothing to pick up.
+-   The package entry exports only the hook `getAppData`; the logic lives in `src/`. Called without `app` or without an argument, the hook returns `{ nav }` (it handed back the `undefined` or `null` it was given, and threw without an argument); Nera always passes `app`.
+-   README follows the outline every Nera plugin README uses: installation with `nera add navigation`, a key table under Configuration, the exact shape of `app.nav` under Generated Output, a Warnings section, no Author and Links sections.
+-   `package.json`: the generic keyword `plugin` is gone, `static-site-generator` and `menu` are new.
+-   This file: the entries of 2.0.0 to 2.4.0 use the Keep a Changelog groups only (their wording is kept), and 2.0.0, 2.0.1 and 2.1.0 carry the dates npm published them on.
+-   Internal: the tests use `@nera-static/test-utils` and build a site through `@nera-static/core`, and `npm run lint` runs `nera-stan`. `npm test` now runs the suite once; `npm run test:watch` watches.
+
+### Fixed
+
+-   A navigation named like a key `app.nav` already carries no longer breaks the others. Named `navClass`, `activeClass` or `activePathClass` it replaced the class name the templates read, and named `elements` it cost the navigation listed after it all its entries. Such a navigation (also `nav_class`, `active_class`, `active_path_class`) is now skipped with a warning that says to rename it.
+-   `elements` set to a text (`elements: abc`) no longer creates one empty navigation per character (`app.nav.0`, `app.nav.1`, …); it warns once and the navigation is empty.
+
 ## [3.1.1] - 2026-10-13
 
 ### Fixed
@@ -189,9 +223,6 @@ changes nothing; you simply do not get the new behaviour.
     resolve it
 -   the ancestor test is anchored at a path separator, so a page in `/docs` no
     longer claims `/docs-archive/index.html` as part of its own section
-
-### Notes
-
 -   the templates are unchanged in markup and class names, and existing call
     sites keep working — `rootPath` defaults to `/`, which is exactly the
     previous behaviour. Sites that already published templates need
@@ -232,7 +263,7 @@ changes nothing; you simply do not get the new behaviour.
 -   `@nera-static/plugin-utils` range widened to `^1.2.0`
 -   navigation config is resolved per call rather than at module load
 
-## [2.1.0] - 2024-12-27
+## [2.1.0] - 2025-07-19
 
 ### Added
 
@@ -252,22 +283,19 @@ changes nothing; you simply do not get the new behaviour.
     -   `.nav`, `.nav__list`, `.nav__item`, `.nav__link`
     -   `.nav__link--active`, `.nav__link--active-path`
     -   `.nav--list`, `.nav__list--pipe-separated`
-
-### Technical Details
-
 -   Maintains stable API with `getAppData()` function
 -   Full compatibility with Nera's plugin system
 -   Zero breaking changes from previous version
 -   All tests passing (14/14)
 -   Template publishing to `views/vendor/plugin-navigation/`
 
-## [2.0.1] - Previous Release
+## [2.0.1] - 2025-07-16
 
-### Note
+### Changed
 
 -   This version was already published on npm before our enhancements
 
-## [2.0.0] - 2024-07-19
+## [2.0.0] - 2025-07-14
 
 ### Added
 
@@ -277,16 +305,10 @@ changes nothing; you simply do not get the new behaviour.
 -   Built-in Pug templates and mixins
 -   Automatic active/path highlighting
 -   Comprehensive test coverage
-
-### Features
-
 -   Single and multi-navigation support
 -   Flexible CSS class configuration
 -   Template inheritance and mixins
 -   Integration with @nera-static/plugin-utils
-
-### Dependencies
-
 -   Node.js >=18 support
 -   ES modules architecture
 -   Modern development tooling

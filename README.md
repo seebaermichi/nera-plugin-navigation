@@ -3,118 +3,145 @@
 [![Test](https://github.com/seebaermichi/nera-plugin-navigation/actions/workflows/test.yml/badge.svg)](https://github.com/seebaermichi/nera-plugin-navigation/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/@nera-static/plugin-navigation)](https://www.npmjs.com/package/@nera-static/plugin-navigation)
 
-A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator to create navigations from config files. Supports mixins and templates for easy rendering and styling.
+A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that builds navigations from a config file. It ships Pug templates and mixins that render them and mark the current page and its section.
 
 📖 **Documentation:** [nera.js.org](https://nera.js.org)
 
 ## ✨ Features
 
-- Define one or more navigations via YAML config
-- Access navigation data directly in templates (`app.nav`)
-- Support for multi-level navigations (e.g., main, footer)
-- Includes ready-to-use Pug templates and mixins
-- Automatic active and path highlighting
-- Configurable BEM class names
-- Static, zero-runtime overhead
-- Full compatibility with Nera v4.1.0+
+-   One navigation or several named ones (main, footer, one per language) in `config/navigation.yaml`
+-   The data in every template as `app.nav`
+-   Ready-made Pug templates and mixins: a link list, plain links, pipe-separated links
+-   The current page and the section it sits in are marked with a class
+-   Configurable BEM class names
+-   A typo in the config costs one menu entry and prints a warning; the build goes on
+-   Static output, no script in the browser
 
 ## 🚀 Installation
 
-Install the plugin in your Nera project:
+```bash
+nera add navigation
+```
+
+`nera add` installs the package, copies `config/navigation.yaml` into your site when it has none, and publishes the templates (see [Template Publishing](#️-template-publishing)). By hand:
 
 ```bash
 npm install @nera-static/plugin-navigation
+cp node_modules/@nera-static/plugin-navigation/config/navigation.yaml config/
+npx nera-navigation
 ```
 
-Then create the configuration file in your project:
+Nera detects the plugin and applies it during `nera build`. The config is read from **your** site only; the copy in the package is a starting point, not a fallback.
 
-```bash
-mkdir -p config
-touch config/navigation.yaml
+## 🧩 Usage
+
+List your pages in `config/navigation.yaml`:
+
+```yaml
+elements:
+    - href: /index.html
+      name: Home
+    - href: /about/index.html
+      name: About
+    - href: /contact.html
+      name: Contact
 ```
 
-This creates:
+and include one of the published templates in your layout:
 
+```pug
+header
+    include /vendor/plugin-navigation/link-list-navigation
 ```
-config/
-└── navigation.yaml
-```
 
-The plugin ships a commented default at
-`node_modules/@nera-static/plugin-navigation/config/navigation.yaml` — copy it
-as a starting point. It is read from **your** project only; the packaged copy
-is documentation, not a fallback.
-
-Nera will automatically detect the plugin and load the configuration.
+Every page now carries the list, with the link to the current page and the link to its section marked (see [Generated Output](#-generated-output)). For several navigations, or to pass a class name, a root path or a label, call a mixin instead: see [Several navigations](#several-navigations) and [Mixins](#mixins).
 
 ## ⚙️ Configuration
 
-Define your navigation(s) in `config/navigation.yaml`.
+`config/navigation.yaml` in your site. Every key is optional.
 
-### Single Navigation
+| Key | Default | Meaning |
+|---|---|---|
+| `elements` | `[]` | The navigation: a list of entries, or a mapping of names to lists for [several navigations](#several-navigations). |
+| `nav_class` | `nav` | The BEM block name. The other class names derive from it (see [Class names](#class-names)). |
+| `active_class` | `<nav_class>__link--active` | The class on the link to the current page. |
+| `active_path_class` | `<nav_class>__link--active-path` | The class on the link to the section the current page sits in. |
 
-```yaml
-elements:
-  - href: /index.html
-    name: Home
-  - href: /service/service.html
-    name: Service
-  - href: /prices.html
-    name: Prices
-  - href: /contact.html
-    name: Contact
-  - href: /about-us/index.html
-    name: About us
-```
+An entry of `elements` has:
 
-Access in templates:
+-   `href`, **required**: the page's path as Nera writes it, such as `/about/index.html`. An entry without a string `href` is skipped with a [warning](#️-warnings) that names its position, so a YAML typo costs one menu entry, not the build.
+-   `name`: the link text. It is not checked; an entry without one renders an empty link.
+-   any other key you add: kept as written and available in your templates (`item.icon`).
 
-```pug
-app.nav.elements
-```
+The plugin adds `path` to each entry, the directory its `href` lives in.
 
-### Multiple Navigations
+A key the plugin does not know, a class name that is no text (also an empty string) and `elements` that are neither a list nor a mapping are ignored with a warning, and the default applies. To leave a key unset without a warning, remove it or leave its value empty (`active_class:`). The file is looked up in the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default.
+
+The file the package ships, and `nera add` copies:
 
 ```yaml
+# Default configuration for @nera-static/plugin-navigation.
+#
+# This file is documentation and a starting point. The plugin reads
+# config/navigation.yaml from YOUR project root, not from this package —
+# copy this file there and edit it.
+
+# BEM block name for the navigation. The element and modifier classes are
+# derived from it, so changing it renames the whole family: `nav` gives
+# `nav`, `nav--list`, `nav__item`, `nav__link`, `nav__link--active`.
+# Leave commented out to keep the defaults.
+# nav_class: nav
+
+# CSS class applied to the link matching the current page.
+# Defaults to "<nav_class>__link--active", i.e. nav__link--active.
+# active_class: nav__link--active
+
+# CSS class applied to a link whose path is an ancestor of the current page.
+# Defaults to "<nav_class>__link--active-path".
+# active_path_class: nav__link--active-path
+
+# A single navigation: a flat list, available as app.nav.elements
 elements:
-  main:
     - href: /index.html
       name: Home
-    - href: /service/service.html
-      name: Service
-  footer:
-    - href: /imprint.html
-      name: Imprint
+
+# For several navigations, nest them under names instead. Each becomes
+# app.nav.<name>.elements:
+#
+# elements:
+#   main:
+#     - href: /index.html
+#       name: Home
+#   footer:
+#     - href: /imprint.html
+#       name: Imprint
 ```
 
-Access in templates:
+## Several navigations
 
-```pug
-app.nav.main.elements
-app.nav.footer.elements
+Nest the lists under names of your choice:
+
+```yaml
+elements:
+    main:
+        - href: /index.html
+          name: Home
+        - href: /service/service.html
+          name: Service
+    footer:
+        - href: /imprint.html
+          name: Imprint
 ```
 
-With grouped navigations there is no single default, so `app.nav.elements` is
-an empty array. The ready-made entry templates render whichever navigation
-`app.nav.elements` holds, so **a grouped config must call a mixin with explicit
-elements** — see [Mixins](#mixins) — otherwise you get an empty navigation.
+Each becomes `app.nav.<name>`, with its entries in `app.nav.<name>.elements` and a ready class name in `app.nav.<name>.className` (`main-nav`, `footer-nav`: the name, a hyphen, `nav_class`).
 
-Each element includes:
+With named navigations there is no single default, so `app.nav.elements` is an empty list. The entry templates render `app.nav.elements`, so **a grouped config must call a mixin with explicit elements** (see [Mixins](#mixins)), otherwise you get an empty navigation.
 
-- `href` — **required.** An entry without a string `href` is skipped with a
-  console warning naming its position; the build still succeeds, so a YAML typo
-  makes one menu item quietly vanish.
-- `name` — the link text. Not validated; an entry without one renders an empty
-  link.
-- `path` — **derived**, not user-supplied: the directory `href` lives in.
+A name whose value is no list gives an empty navigation and a warning. A navigation cannot be named like a key `app.nav` already carries (`elements`, `navClass`, `activeClass`, `activePathClass`, `nav_class`, `active_class`, `active_path_class`): it is skipped with a warning.
 
-Any other keys you add pass through untouched and are available in templates.
-A group whose value is not a list is skipped with a warning and yields `[]`.
+## Class names
 
-### Class names
-
-All class names are configurable. `nav_class` is the BEM block name and the
-rest of the family derives from it:
+`nav_class` is the BEM block name, and the rest of the family derives from it:
 
 ```yaml
 nav_class: nav            # -> .nav, .nav--list, .nav__item, .nav__link
@@ -122,19 +149,9 @@ active_class: nav__link--active
 active_path_class: nav__link--active-path
 ```
 
-Every key is optional. Omit them and you get the defaults above; set
-`nav_class: mainmenu` and the whole family becomes `.mainmenu`,
-`.mainmenu--list`, `.mainmenu__item`, `.mainmenu__link`,
-`.mainmenu__link--active`. `active_class` and `active_path_class` override
-just those two, independently of `nav_class`.
+Omit all three and you get the names above. Set `nav_class: mainmenu` and the whole family becomes `.mainmenu`, `.mainmenu--list`, `.mainmenu__item`, `.mainmenu__link`, `.mainmenu__link--active`, `.mainmenu__link--active-path`. `active_class` and `active_path_class` replace just those two, independently of `nav_class`.
 
-## 🧩 Usage
-
-### Manual Rendering
-
-Loop through `app.nav.*.elements` directly in your Pug templates.
-
-### Mixins
+## Mixins
 
 Publishing copies eight files. Three are **entry templates** you can include
 directly — they render `app.nav.elements` with no arguments, so they only suit
@@ -204,38 +221,35 @@ page its own label:
 
 ## 🛠️ Template Publishing
 
-Use the default templates provided by the plugin:
-
 ```bash
 npx nera-navigation
 ```
 
-This copies every template file — including `partials/` and `helper/`, which
-the top-level templates include — to:
+copies eight files:
 
 ```
 theme/views/vendor/plugin-navigation/
+├── link-list-navigation.pug            # entry templates
+├── pipe-separated-navigation.pug
+├── simple-navigation.pug
+├── partials/                           # the mixins
+│   ├── link-list-navigation.pug
+│   ├── pipe-separated-navigation.pug
+│   └── simple-navigation.pug
+└── helper/                             # shared by the partials
+    ├── mixins.pug
+    └── setup.pug
 ```
 
-That is the views folder of a site scaffolded with `nera new`. On an older site
-that renders from a root `views/` folder (no `theme/`), the destination is
-`views/vendor/plugin-navigation/` — `npx nera-navigation` picks the right one
-automatically.
+The destination is **theme-aware**: with a `theme/` folder (what `nera new` scaffolds) it is under `theme/views/`, and on an older site without one it is the root `views/vendor/plugin-navigation/`.
 
-Then include them in your layouts or pages as needed — see
-[Mixins](#mixins) for which file to include and what each one renders.
-
-Publishing **skips** if `…/vendor/plugin-navigation/` already exists, so
-your edits are never overwritten. To pull in updated templates after a plugin
-upgrade, discarding your changes to them:
+Publishing **skips** when `…/vendor/plugin-navigation/` already exists, so your edits are never overwritten, and so **upgrading the plugin never updates your published templates**. To pull in the current ones, discarding your changes to them:
 
 ```bash
 npx nera-navigation --force
 ```
 
-> **Upgrading from 2.x?** The class names live in these Pug files, so a site
-> that published under 2.x keeps the old templates and `nav_class` will appear
-> to do nothing. Run `--force` once to pick up the configurable class names.
+> **Upgrading from 2.x?** The class names live in these Pug files, so a site that published under 2.x keeps the old templates and `nav_class` will appear to do nothing. Run `--force` once to pick up the configurable class names.
 
 ## 🎨 Styling
 
@@ -265,13 +279,7 @@ Two things worth knowing:
 
 ## 📊 Generated Output
 
-The plugin itself writes data, not HTML: `app.nav` holds the configured
-entries (each with a derived `path`) plus the resolved class names. The markup
-comes from whichever template or mixin you include.
-
-With the three-entry config below, on the page `/about/me.html`, the shipped
-entry templates render the following — produced by running them and formatting
-the result the way `nera build` does:
+The plugin itself writes data, not HTML. For this config
 
 ```yaml
 elements:
@@ -282,6 +290,36 @@ elements:
     - href: /about/me.html
       name: Me
 ```
+
+it adds this to `app`:
+
+```js
+app.nav = {
+    navClass: 'nav',
+    activeClass: 'nav__link--active',
+    activePathClass: 'nav__link--active-path',
+    elements: [
+        { href: '/index.html', name: 'Home', path: '/' },
+        { href: '/about/index.html', name: 'About', path: '/about' },
+        { href: '/about/me.html', name: 'Me', path: '/about' },
+    ],
+}
+```
+
+With [several navigations](#several-navigations), `elements` is `[]` and each one sits beside it:
+
+```js
+app.nav.main = {
+    className: 'main-nav',
+    elements: [{ href: '/index.html', name: 'Home', path: '/' }],
+}
+```
+
+`navClass`, `activeClass` and `activePathClass` are always set, to your values or the defaults. A class key you set in the config is also there under its config name (`app.nav.nav_class`), as earlier versions wrote it; templates read the camelCase ones. A site without `config/navigation.yaml` gets the default class names and `elements: []`, so the templates render an empty navigation.
+
+The markup comes from whichever template or mixin you include.
+
+For the same config, on the page `/about/me.html`, the shipped entry templates render the following (produced by running them and formatting the result the way `nera build` does):
 
 ```html
 <!-- link-list-navigation.pug -->
@@ -300,66 +338,49 @@ elements:
 index of `/about`, the section containing the current page, so it gets
 `nav__link--active-path`. `Home` lives in the site root, which is never marked
 as an ancestor. Only a link to a directory's index (`/about/index.html` or
-`/about/`) stands for a section: on `/about/index.html`, `Me` gets no class. The mixins produce the same markup, with any `className` you
-pass added to the outer element.
+`/about/`) stands for a section: on `/about/index.html`, `Me` gets no class.
+The mixins produce the same markup, with any `className` you pass added to the
+outer element.
+
+## ⚠️ Warnings
+
+Each problem prints one line and the build goes on:
+
+```text
+⚠️ plugin-navigation: config/navigation.yaml: skipping elements[1] — it has no "href".
+⚠️ plugin-navigation: config/navigation.yaml: skipping main[0] — it has no "href".
+⚠️ plugin-navigation: config/navigation.yaml: expected a list of elements under "footer", got string. Skipping.
+⚠️ plugin-navigation: config/navigation.yaml: skipping the navigation "elements" — app.nav.elements is taken, give it another name.
+⚠️ plugin-navigation: config/navigation.yaml: invalid elements "abc", using []
+⚠️ plugin-navigation: config/navigation.yaml: invalid nav_class 5, ignoring it
+⚠️ plugin-navigation: config/navigation.yaml: invalid active_class "", ignoring it
+⚠️ plugin-navigation: config/navigation.yaml: ignoring unknown key "nav_clas"
+⚠️ plugin-navigation: config/navigation.yaml: expected a mapping at the top level, using defaults
+```
+
+The position counts from 0: `elements[1]` is the second entry of the single navigation, `main[0]` the first of the navigation `main`.
+
+## 🧩 Compatibility
+
+-   **Nera** (`@nera-static/core`): v4.1.0 or later. The templates read `meta.fullPath`, which the generator began providing in 4.1.0. The root-absolute include shown above (`include /vendor/…`) needs v4.3.0 or later; on an older generator use a path relative to the including file. The `theme/` folder layout of the examples, what `nera new` scaffolds, needs v4.6.0 or later.
+-   **Node.js**: 22.12.0 or later, like `@nera-static/core`.
+-   **`@nera-static/plugin-utils`**: `^1.10.0`, which brings the shared config reader and logger.
+-   **Plugin API**: `getAppData()` writes `app.nav`. The plugin needs no place in `config/plugin-order.yaml`: it reads no page data and nothing another plugin writes.
 
 ## 🧪 Development
 
 ```bash
 npm install
-npx vitest run      # single pass -- `npm test` is watch mode
+npm test
 npm run lint
 ```
 
-Tests use [Vitest](https://vitest.dev) and validate:
-
-- Navigation data structure
-- Multi-level navigation support
-- Template rendering
-- Class handling and active link detection
+`npm test` runs the suite once, `npm run test:watch` in watch mode. `npm run lint` runs [`nera-stan`](https://www.npmjs.com/package/@nera-static/stan), the Nera style check. The tests cover the config, the entry checks, `app.nav`, the hook, the templates and mixins (rendered with Pug), the publish command and a throwaway site built with the real `@nera-static/core` in a temp directory.
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. See the
-[Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md)
-for plugin development, the hook contract, and local setup.
-
-For this repo specifically:
-
-- `npx vitest run` and `npm run lint` must pass (`npm test` is watch mode).
-- Bump the version and update `CHANGELOG.md` **in the same commit** as the change.
-- Template markup and BEM class names are a **public contract** — users style
-  them from their own CSS, so changing one is a **major** bump. The default
-  class names are load-bearing here: they are what every site published before
-  3.0.0 styles against.
-- Releases publish from CI on a pushed `v*` tag. Never run `npm publish`.
-
-## 🧑‍💻 Author
-
-Michael Becker  
-[https://github.com/seebaermichi](https://github.com/seebaermichi)
-
-## 🔗 Links
-
-- [Plugin Repository](https://github.com/seebaermichi/nera-plugin-navigation)
-- [NPM Package](https://www.npmjs.com/package/@nera-static/plugin-navigation)
-- [Nera Website](https://nera.js.org)
-- [Nera Static Site Generator](https://github.com/seebaermichi/nera)
-
-## 🧩 Compatibility
-
-- **Nera**: v4.1.0+ — the templates read `meta.fullPath`, which the generator
-  began providing in 4.1.0. The root-absolute include form shown above
-  additionally needs **v4.3.0+**; on older generators use a relative include.
-  The `theme/` folder layout used in the examples — what `nera new` scaffolds —
-  needs v4.6.0+.
-- **Node.js**: >= 20.0.0
-- **Plugin Utils**: `^1.2.0` — `publishAllTemplates`, which ships the
-  `partials/` and `helper/` folders, arrived in 1.2.0. Publishing into
-  `theme/views/` (rather than root `views/`) needs 1.5.0+, which the caret
-  range resolves to on a fresh install
-- **Plugin API**: Uses `getAppData()` for injecting navigation structure
+See the [Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md) and the [style guide](https://nera.js.org/docs/style-guide/). For this repo: bump the version and update `CHANGELOG.md` in the same commit as the change, and treat the config keys, `app.nav`, the template markup and its BEM class names as public contract, so changing any of them is a major release. The default class names are what every site published before 3.0.0 styles against. Releases publish from CI on a pushed `v*` tag.
 
 ## 📦 License
 
-MIT
+MIT, see [LICENSE](LICENSE).
