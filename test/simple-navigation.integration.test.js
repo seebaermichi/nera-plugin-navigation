@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import os from 'os'
-import path from 'path'
-import fs from 'fs'
+import os from 'node:os'
+import path from 'node:path'
+import fs from 'node:fs'
 import pug from 'pug'
-import { load } from 'cheerio'
-import { fileURLToPath } from 'url'
+import { $ as load } from '@nera-static/test-utils'
+import { fileURLToPath } from 'node:url'
 import { getAppData } from '../index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -33,7 +33,7 @@ elements:
       name: About Me
     - href: /index.html
       name: Home
-`
+`,
     )
     process.chdir(workDir)
 })
@@ -59,7 +59,7 @@ describe('Navigation plugin integration', () => {
                     fullPath: '/about/michael-becker.html',
                     filename: 'michael-becker.html',
                 },
-            }
+            },
         )
 
         const $ = load(html)
@@ -67,7 +67,7 @@ describe('Navigation plugin integration', () => {
         expect($('a').first().attr('href')).toBe('/about/index.html')
         expect($('a').first().attr('class')).toContain('active-path')
         expect(
-            $('a[href="/about/michael-becker.html"]').first().attr('class')
+            $('a[href="/about/michael-becker.html"]').first().attr('class'),
         ).toContain('active')
     })
 
@@ -126,10 +126,10 @@ describe('Navigation plugin integration', () => {
 
         const $ = load(html)
         expect($('a[href="/es/docs/index.html"]').attr('class')).toContain(
-            'active-path'
+            'active-path',
         )
         expect($('a[href="/es/index.html"]').attr('class') || '').not.toContain(
-            'active'
+            'active',
         )
     })
 
@@ -144,10 +144,10 @@ describe('Navigation plugin integration', () => {
 
         const $ = load(html)
         expect($('a[href="/docs/index.html"]').attr('class')).toContain(
-            'active-path'
+            'active-path',
         )
         expect(
-            $('a[href="/docs-archive/index.html"]').attr('class') || ''
+            $('a[href="/docs-archive/index.html"]').attr('class') || '',
         ).not.toContain('active')
     })
 
@@ -168,13 +168,13 @@ describe('Navigation plugin integration', () => {
 
         const $ = load(html)
         expect($('a[href="/tutorials/index.html"]').attr('class')).toContain(
-            'active-path'
+            'active-path',
         )
         expect($('a[href="/docs/index.html"]').attr('class') || '').not.toContain(
-            'active'
+            'active',
         )
         expect($('a[href="/index.html"]').attr('class') || '').not.toContain(
-            'active'
+            'active',
         )
     })
 
@@ -189,23 +189,23 @@ describe('Navigation plugin integration', () => {
             renderNav({
                 elements,
                 meta: { dirname: '/about', fullPath: '/about/index.html' },
-            })
+            }),
         )
         expect(onIndex('a[href="/about/me.html"]').attr('class') || '').not.toContain(
-            'active'
+            'active',
         )
 
         const onSibling = load(
             renderNav({
                 elements,
                 meta: { dirname: '/about', fullPath: '/about/team.html' },
-            })
+            }),
         )
         expect(onSibling('a[href="/about/index.html"]').attr('class')).toContain(
-            'active-path'
+            'active-path',
         )
         expect(
-            onSibling('a[href="/about/me.html"]').attr('class') || ''
+            onSibling('a[href="/about/me.html"]').attr('class') || '',
         ).not.toContain('active')
 
         // A trailing slash stands for the directory's index too.
@@ -213,7 +213,7 @@ describe('Navigation plugin integration', () => {
             renderNav({
                 elements,
                 meta: { dirname: '/docs', fullPath: '/docs/cli.html' },
-            })
+            }),
         )
         expect(inDocs('a[href="/docs/"]').attr('class')).toContain('active-path')
     })
@@ -230,7 +230,7 @@ describe('Navigation plugin integration', () => {
         const $ = load(html)
         expect($('a[href="/about.html"]').attr('class')).toContain('active')
         expect($('a[href="/index.html"]').attr('class') || '').not.toContain(
-            'active'
+            'active',
         )
     })
 })

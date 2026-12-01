@@ -1,7 +1,7 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { execFileSync } from 'child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import pug from 'pug'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 
@@ -27,7 +27,7 @@ beforeEach(() => {
     // Minimum shape validateNeraProject() looks for.
     fs.writeFileSync(
         path.join(projectRoot, 'package.json'),
-        JSON.stringify({ name: 'my-site' }, null, 2)
+        JSON.stringify({ name: 'my-site' }, null, 2),
     )
     fs.mkdirSync(path.join(projectRoot, 'config'), { recursive: true })
     fs.writeFileSync(path.join(projectRoot, 'config/app.yaml'), 'lang: en\n')
@@ -80,7 +80,7 @@ describe('publish-template command', () => {
             'link-list-navigation.pug',
         ]) {
             expect(() =>
-                pug.compileFile(path.join(templatesDest, template))
+                pug.compileFile(path.join(templatesDest, template)),
             ).not.toThrow()
         }
     })
@@ -94,7 +94,7 @@ describe('publish-template command', () => {
         expect(output).toMatch(/Skipping/i)
         expect(output).toMatch(/--force/)
         expect(
-            fs.readFileSync(path.join(templatesDest, 'existing.pug'), 'utf-8')
+            fs.readFileSync(path.join(templatesDest, 'existing.pug'), 'utf-8'),
         ).toBe('// existing')
     })
 
@@ -102,19 +102,19 @@ describe('publish-template command', () => {
         fs.mkdirSync(templatesDest, { recursive: true })
         fs.writeFileSync(
             path.join(templatesDest, 'simple-navigation.pug'),
-            '// stale'
+            '// stale',
         )
 
         publish(['--force'])
 
         const content = fs.readFileSync(
             path.join(templatesDest, 'simple-navigation.pug'),
-            'utf-8'
+            'utf-8',
         )
         expect(content).not.toBe('// stale')
         expect(content).toContain('include partials/simple-navigation')
         expect(
-            fs.existsSync(path.join(templatesDest, 'partials/simple-navigation.pug'))
+            fs.existsSync(path.join(templatesDest, 'partials/simple-navigation.pug')),
         ).toBe(true)
     })
 })

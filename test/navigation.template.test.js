@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import path from 'path'
-import fs from 'fs/promises'
-import { fileURLToPath } from 'url'
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import pug from 'pug'
-import { load } from 'cheerio'
+import { $ as load } from '@nera-static/test-utils'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const VIEWS_DIR = path.join(__dirname, '../views')

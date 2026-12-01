@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest'
 import { getAppData } from '../index.js'
-import os from 'os'
-import path from 'path'
-import fs from 'fs'
+import os from 'node:os'
+import path from 'node:path'
+import fs from 'node:fs'
 
 // These tests exercise config loading, which resolves against process.cwd().
 // They run in a throwaway directory: writing into the real repo would clobber
@@ -154,7 +154,7 @@ elements:
 
             expect(result.nav.elements[0].path).toBe('/blog')
             expect(result.nav.elements[1].path).toBe(
-                '/services/web-development'
+                '/services/web-development',
             )
             expect(result.nav.elements[2].path).toBe('/about/team')
         })

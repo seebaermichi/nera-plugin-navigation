@@ -1,4 +1,4 @@
-import path from 'path'
+import path from 'node:path'
 import { getConfig } from '@nera-static/plugin-utils'
 
 // Resolved per call rather than at module scope: the host project's cwd is
@@ -10,7 +10,7 @@ function getHostConfigPath() {
 function getNavElements(elements, groupName) {
     if (!Array.isArray(elements)) {
         console.warn(
-            `⚠️ navigation.yaml: expected a list of elements${groupName ? ` under "${groupName}"` : ''}, got ${typeof elements}. Skipping.`
+            `⚠️ navigation.yaml: expected a list of elements${groupName ? ` under "${groupName}"` : ''}, got ${typeof elements}. Skipping.`,
         )
         return []
     }
@@ -23,7 +23,7 @@ function getNavElements(elements, groupName) {
             if (!element || typeof element.href !== 'string') {
                 const where = groupName ? `${groupName}[${index}]` : `elements[${index}]`
                 console.warn(
-                    `⚠️ navigation.yaml: skipping ${where} — it has no "href".`
+                    `⚠️ navigation.yaml: skipping ${where} — it has no "href".`,
                 )
                 return false
             }

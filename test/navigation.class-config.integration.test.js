@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import os from 'os'
-import path from 'path'
-import fs from 'fs'
+import os from 'node:os'
+import path from 'node:path'
+import fs from 'node:fs'
 import pug from 'pug'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import { getAppData } from '../index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -121,7 +121,7 @@ describe('templates never throw on a non-flat config', () => {
     it('renders an empty navigation for every entry template', () => {
         expect(render(GROUPED, 'simple-navigation.pug')).toBe('<nav aria-label="Navigation"></nav>')
         expect(render(GROUPED, 'pipe-separated-navigation.pug')).toBe(
-            '<nav aria-label="Navigation"></nav>'
+            '<nav aria-label="Navigation"></nav>',
         )
     })
 
