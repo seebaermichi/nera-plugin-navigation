@@ -7,11 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.0] - 2026-12-01
 
-No action is needed on upgrade: `app.nav` and the markup every template and mixin renders are the same as in 3.1.1 for every valid config, and templates published before keep working unchanged.
+For a `config/navigation.yaml` that holds only what the README documents, no action is needed on upgrade: `app.nav` and the markup every template and mixin renders are the same as in 3.1.1, and templates published before keep working unchanged. Three cases need a look, each described below:
+
+-   a build whose config folder is not `config/` (under Added),
+-   a key of your own at the top level of the file that a template reads from `app.nav` (under Changed),
+-   a navigation named `nav_class`, `active_class` or `active_path_class` (under Changed).
 
 ### Added
 
--   `config/navigation.yaml` is read from the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default. The plugin used to read `config/` only.
+-   `config/navigation.yaml` is read from the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default. The plugin used to read `config/` only. In a build whose config folder is another one, a `navigation.yaml` left in `config/` is no longer found: the navigation is empty, without a warning, as for a site that has no such file. Move the file into the config folder the build uses.
 -   Config checks: an unknown key (`nav_clas:`, also a name every JavaScript object inherits such as `constructor:`), a class name that is no text (`nav_class: 5`) or an empty or blank string (`active_class: ""`), `elements` that are neither a list nor a mapping (`elements: 3`) and a file whose top level is no mapping each print a warning naming `config/navigation.yaml`, and the default applies. Before, a number was written into the class attribute as it stood, and the rest was silent. To leave a key unset without a warning, remove it or leave its value empty (`active_class:`).
 
 ### Changed
@@ -24,9 +28,11 @@ No action is needed on upgrade: `app.nav` and the markup every template and mixi
     ```
 
     A script that matches the old prefix in the build log needs the new one.
--   A key the plugin does not know is no longer copied into `app.nav`; it is ignored with the warning above. The config's own keys were written into `app.nav` as a side effect, never documented. The three class keys are still there under their config names when set (`app.nav.nav_class`), as before, next to `navClass`, `activeClass` and `activePathClass`.
+-   A key the plugin does not know is no longer copied into `app.nav`. Earlier versions wrote the whole file into `app.nav`, so a key of your own at the top level (`label: Main menu`) could be read in a template as `app.nav.label`; this was a side effect and never documented. Now that value is gone (`app.nav.label` is `undefined`), and the build prints `ignoring unknown key "label"`. If a template reads such a key, move the value to `config/app.yaml` and read it as `app.<key>`, or put it on the entries, whose own keys are kept as before (`item.icon`). The three class keys are still there under their config names when set to a class name (`app.nav.nav_class`), next to `navClass`, `activeClass` and `activePathClass`.
+-   A class key that is present without a class name (`nav_class:`, `nav_class: ~`, `nav_class: ""`, `nav_class: false`) no longer leaves that empty value in `app.nav` under its config name (`app.nav.nav_class` was `null`, `""` or `false`). The key is absent, as when the file does not have it. `navClass`, `activeClass` and `activePathClass` hold the defaults in both versions.
+-   A navigation can no longer be named `nav_class`, `active_class` or `active_path_class`. Up to 3.1.1 such a name worked as long as the class key of the same name was not set. Now the navigation is skipped with a warning that says to rename it, so a template that reads `app.nav.nav_class.elements` finds nothing there: give the navigation another name, in the config and in the template.
 -   Class names are trimmed: `nav_class: " menu "` gives `menu`.
--   Requires Node.js 22.12.0 or later (`engines` was `>=20.0.0`). This documents the real floor: `@nera-static/core`, which the plugin runs in, already requires it. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.2.0`).
+-   Requires Node.js 22.12.0 or later (`engines` was `>=20.0.0`). This documents the real floor: `@nera-static/core`, which the plugin runs in, requires it since 4.17.0. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.2.0`).
 -   `helper/mixins.pug` and `helper/setup.pug` are indented with 4 spaces like every other Nera template (were 2). What they render is byte for byte the same, so a site that published the templates before has nothing to pick up.
 -   The package entry exports only the hook `getAppData`; the logic lives in `src/`. Called without `app` or without an argument, the hook returns `{ nav }` (it handed back the `undefined` or `null` it was given, and threw without an argument); Nera always passes `app`.
 -   README follows the outline every Nera plugin README uses: installation with `nera add navigation`, a key table under Configuration, the exact shape of `app.nav` under Generated Output, a Warnings section, no Author and Links sections.
@@ -36,7 +42,7 @@ No action is needed on upgrade: `app.nav` and the markup every template and mixi
 
 ### Fixed
 
--   A navigation named like a key `app.nav` already carries no longer breaks the others. Named `navClass`, `activeClass` or `activePathClass` it replaced the class name the templates read, and named `elements` it cost the navigation listed after it all its entries. Such a navigation (also `nav_class`, `active_class`, `active_path_class`) is now skipped with a warning that says to rename it.
+-   A navigation named like a key `app.nav` already carries no longer breaks the others. Named `navClass`, `activeClass` or `activePathClass` it replaced the class name the templates read, and named `elements` it cost the navigation listed after it all its entries. Such a navigation is now skipped with a warning that says to rename it.
 -   `elements` set to a text (`elements: abc`) no longer creates one empty navigation per character (`app.nav.0`, `app.nav.1`, …); it warns once and the navigation is empty.
 
 ## [3.1.1] - 2026-10-13
